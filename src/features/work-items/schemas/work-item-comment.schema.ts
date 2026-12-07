@@ -1,16 +1,19 @@
 import { z } from 'zod'
+import { hasRichTextContent } from '@/shared/lib/rich-text'
 
+/** The API's Comment.MaxContentLength. */
 export const COMMENT_MAX_LENGTH = 4000
 
 /** The character counter stays hidden until a comment gets this close to the limit. */
 export const COMMENT_COUNTER_THRESHOLD = 3600
 
+// Markdown: the content is never trimmed (a first-line indent is a code block). Submitting sends
+// it through `normalizeRichText`, the API's own normalization.
 export const workItemCommentSchema = z.object({
   content: z
     .string()
-    .trim()
-    .min(1, 'Comment cannot be empty')
-    .max(COMMENT_MAX_LENGTH, `Comment must be at most ${COMMENT_MAX_LENGTH} characters`),
+    .max(COMMENT_MAX_LENGTH, `Comment must be at most ${COMMENT_MAX_LENGTH} characters`)
+    .refine(hasRichTextContent, 'Comment cannot be empty'),
 })
 
 export type WorkItemCommentFormValues = z.input<typeof workItemCommentSchema>

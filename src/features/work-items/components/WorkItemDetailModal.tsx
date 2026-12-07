@@ -6,14 +6,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { useWorkItem } from '../hooks/useWorkItem'
 import { useUpdateWorkItemTitle } from '../hooks/useUpdateWorkItemTitle'
-import { useUpdateWorkItemDescription } from '../hooks/useUpdateWorkItemDescription'
-import {
-  WORK_ITEM_DESCRIPTION_MAX_LENGTH,
-  WORK_ITEM_TITLE_MAX_LENGTH,
-  getWorkItemTypeConfig,
-} from '../constants/work-item-display'
+import { WORK_ITEM_TITLE_MAX_LENGTH, getWorkItemTypeConfig } from '../constants/work-item-display'
 import { InlineEditText } from '@/shared/components/InlineEditText'
 import { resolveSwatchColor } from '@/shared/constants/colors'
+import { WorkItemDescription } from './WorkItemDescription'
 import { WorkItemSidebar } from './WorkItemSidebar'
 import { WorkItemActivitySections } from './WorkItemActivitySections'
 import { ApiError } from '@/shared/lib/api-client'
@@ -46,35 +42,6 @@ function EditableTitle({
         inputClassName="text-lg font-semibold h-auto py-0.5"
       />
     </DialogTitle>
-  )
-}
-
-function EditableDescription({
-  workItemId,
-  code,
-  description,
-  canEdit,
-}: {
-  workItemId: string
-  code: string
-  description: string | null
-  canEdit: boolean
-}) {
-  const mutation = useUpdateWorkItemDescription(workItemId, code)
-
-  return (
-    <InlineEditText
-      multiline
-      allowEmpty
-      value={description ?? ''}
-      canEdit={canEdit}
-      editLabel="Edit description"
-      maxLength={WORK_ITEM_DESCRIPTION_MAX_LENGTH}
-      placeholder={<span className="text-muted-foreground">No description provided.</span>}
-      onCommit={(next) => mutation.mutateAsync(next)}
-      className="text-sm text-foreground"
-      inputClassName="min-h-32 max-h-64 resize-none"
-    />
   )
 }
 
@@ -186,7 +153,7 @@ function ModalBody({
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
         <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
-          <EditableDescription
+          <WorkItemDescription
             workItemId={item.workItemId}
             code={item.code}
             description={item.description}

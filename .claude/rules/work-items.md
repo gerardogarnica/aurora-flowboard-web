@@ -59,5 +59,13 @@ Every work-item mutation writes a change-log entry, so every mutation hook is bu
 ## Fields
 
 - **Estimated points:** must be > 0 (the backend's `GreaterThan(0)`, on create and update) and at most `ESTIMATED_POINTS_MAX_DIGITS` (5) digits. Both `CreateWorkItemModal` and the sidebar editor feed input through `sanitizeEstimatedPoints`. It's a text input with `inputMode="numeric"`: a `type="number"` ignores `maxLength` and lets `0`, `1e5` and `-3` through.
-- **Editors inside the detail modal:** an editor that handles Escape must `stopPropagation()`, or Escape also closes the work-item Dialog (`InlineEditText`, the comment editor and the sidebar points editor all do).
-- **Limits:** `WORK_ITEM_TITLE_MAX_LENGTH` (200) and `WORK_ITEM_DESCRIPTION_MAX_LENGTH` (4000) in `constants/work-item-display.ts`, shared by the create modal and `InlineEditText`.
+- **Editors inside the detail modal:** an editor that handles Escape must `stopPropagation()`, or Escape also closes the work-item Dialog (`InlineEditText`, `WorkItemDescription`, the comment editor and the sidebar points editor all do). With a Write / Preview editor, handle keys through `RichTextEditor`'s `onKeyDown` (the wrapper), so Escape also works while a tab has focus.
+- **Limits:** `WORK_ITEM_TITLE_MAX_LENGTH` (200), `WORK_ITEM_DESCRIPTION_MAX_LENGTH` (20000) in `constants/work-item-display.ts` and `COMMENT_MAX_LENGTH` (4000) in `schemas/work-item-comment.schema.ts`, the API's limits. Over one, the API answers 400 with the limit in the message, which the mutation toast shows.
+
+## Rich text: description and comments (FLW-32, FLW-58, FLW-59)
+
+The API stores and returns both **verbatim**: Markdown (GFM) plus untrusted HTML, no format flag, no sanitizing (ADR 0002 in `aurora-flowboard-api`, `docs/architecture/adr/0002-rich-text-stored-raw.md`). Rendering and sanitizing are ours.
+- **Show** with `RichTextContent`, **write** with `RichTextEditor` (Write / Preview tabs and a formatting toolbar, so nobody needs to know Markdown), both in `shared/components/`. Never render the text in a `<p>` with `whitespace-pre-wrap`, and never `dangerouslySetInnerHTML` anything that skipped `renderRichText`.
+- **One pipeline:** `renderRichText` (`shared/lib/rich-text.ts`) is marked (`gfm`, `breaks`: plain text written before Markdown keeps its line breaks) then DOMPurify with an allow-list: no script/iframe/style/object/embed/form controls, no `on*`, `style`, `class` or `id`, no `javascript:` URLs, `data:` only on images; links open in a new tab with `rel="noopener noreferrer nofollow"`. Reading and previewing both go through it, so the preview is what others see.
+- **Never `trim()` rich text:** a first-line indent is a code block. Schemas check blankness with `hasRichTextContent` and length on the text as typed; submits send `normalizeRichText` (the API's `RichText.Normalize`: leading blank lines and trailing whitespace only). Compare normalized texts to decide whether an edit changed anything.
+- **Preview never calls the API**, and only Save / Ctrl/⌘+Enter does: one save, one PATCH, one change-log entry. The description no longer saves on blur.

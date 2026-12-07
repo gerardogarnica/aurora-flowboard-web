@@ -565,7 +565,7 @@ Pattern for a conversational list inside a detail surface. Used for the Comments
     {canManage && !isEditing && <DropdownMenu>…⋯ trigger with ml-auto…</DropdownMenu>}
   </div>
   <div className="pl-9"> {/* w-6 + gap-2 + ml-1 = 36px: starts under the name, clear of the avatar */}
-    <p className="text-sm text-foreground whitespace-pre-wrap break-words">{content}</p>
+    <RichTextContent text={content} className="text-sm" />  {/* Markdown, sanitized */}
   </div>
 </div>
 ```
@@ -574,8 +574,8 @@ Pattern for a conversational list inside a detail surface. Used for the Comments
 - **`(edited)` is a tooltip trigger**, not bare text: hovering it reveals when the comment was edited. The row needs a `TooltipProvider` above it; `CommentsTab` wraps the whole tab in one.
 - **Avatar initials come from the API** (`authorInitials`), never from the full name: the backend owns the initials rule.
 
-**Composer: aligned with the thread.** It sits above the list, since comments arrive newest-first. It is `flex gap-3`: the viewer's `UserAvatar` (`user.initials ?? 'U'`), then a column holding the `Textarea` and a right-aligned footer row. 24px avatar + `gap-3` (12px) puts the textarea at the same 36px indent as the comment text (`pl-9`), so the composer reads as the next entry in the thread, not a separate form.
-- `Textarea`: `min-h-19 max-h-54 text-sm resize-none` (about 3 to 10 lines; `field-sizing-content` grows it). Set `maxLength` to the backend limit.
+**Composer: aligned with the thread.** It sits above the list, since comments arrive newest-first. It is `flex gap-3`: the viewer's `UserAvatar` (`user.initials ?? 'U'`), then a column holding a `RichTextEditor` (Write / Preview tabs over the textarea, with the formatting toolbar right-aligned in the same row as ghost `icon-xs` buttons and hairline separators between groups; the avatar lines up with the tab row) and a right-aligned footer row. 24px avatar + `gap-3` (12px) puts the editor at the same 36px indent as the comment text (`pl-9`), so the composer reads as the next entry in the thread, not a separate form.
+- Textarea (inside `RichTextEditor`): `min-h-19 max-h-54 text-sm resize-none` (about 3 to 10 lines; `field-sizing-content` grows it). Set `maxLength` to the backend limit.
 - Footer, `flex items-center justify-end gap-3`, in this order: `CommentCharCounter` → shortcut hint (`{SUBMIT_SHORTCUT_LABEL} to send`, `text-xs text-muted-foreground/70`) → `Button size="sm"`.
 - The submit button is disabled while the trimmed text is empty. While sending, its label changes (`Loader2` + "Commenting…"), per the Loading Button pattern.
 - The whole composer is **omitted, not disabled**, when the viewer can't write. No explanatory text.
@@ -598,7 +598,7 @@ Pattern for a conversational list inside a detail surface. Used for the Comments
 - Title: "Delete this comment?". Buttons: **Cancel** / **Delete**.
 - The dialog closes **before** the optimistic removal, so it never shows a pending state.
 
-**Keyboard shortcut.** Ctrl/⌘+Enter submits in both composer and editor; plain Enter is a newline. The label and the detector (`SUBMIT_SHORTCUT_LABEL`, `isSubmitShortcut`) live together in `src/shared/constants/platform.ts`, so what's shown and what's handled can't drift. Reuse both for any multiline field with a submit shortcut.
+**Keyboard shortcut.** Ctrl/⌘+Enter submits in both composer and editor; plain Enter is a newline, except inside a list item, where it starts the next one. Ctrl/⌘+B / I / K format the selection like the toolbar. The label and the detector (`SUBMIT_SHORTCUT_LABEL`, `isSubmitShortcut`) live together in `src/shared/constants/platform.ts`, so what's shown and what's handled can't drift. Reuse both for any multiline field with a submit shortcut.
 
 ---
 

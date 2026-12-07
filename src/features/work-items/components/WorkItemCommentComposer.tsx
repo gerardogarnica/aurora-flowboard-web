@@ -1,8 +1,8 @@
+import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import { useAuthStore } from '@/app/store/auth.store'
 import { useAddWorkItemComment } from '../hooks/useAddWorkItemComment'
 import {
@@ -11,6 +11,8 @@ import {
   type WorkItemCommentFormValues,
 } from '../schemas/work-item-comment.schema'
 import { SUBMIT_SHORTCUT_LABEL, isSubmitShortcut } from '@/shared/constants/platform'
+import { RichTextEditor } from '@/shared/components/RichTextEditor'
+import { normalizeRichText } from '@/shared/lib/rich-text'
 import { CommentCharCounter } from './CommentCharCounter'
 import { UserAvatar } from '@/shared/components/UserAvatar'
 
@@ -30,19 +32,21 @@ export function WorkItemCommentComposer({
 }) {
   const user = useAuthStore((s) => s.user)
   const mutation = useAddWorkItemComment(workItemId, projectId)
+  // Bumped after a successful post: remounts the editor, so it's back on the Write tab.
+  const [editorKey, setEditorKey] = useState(0)
   const { register, handleSubmit, control, reset } = useForm<WorkItemCommentFormValues>({
     resolver: zodResolver(workItemCommentSchema),
     defaultValues: { content: '' },
   })
 
   const content = useWatch({ control, name: 'content' })
-  const canSubmit = content.trim().length > 0 && !mutation.isPending
+  const canSubmit = workItemCommentSchema.safeParse({ content }).success && !mutation.isPending
 
   const submit = handleSubmit(({ content }) => {
-    // The resolver hands back the trimmed value.
-    mutation.mutate(content, {
+    mutation.mutate(normalizeRichText(content), {
       onSuccess: () => {
         reset({ content: '' })
+        setEditorKey((k) => k + 1)
         onAdded()
       },
     })
@@ -59,10 +63,12 @@ export function WorkItemCommentComposer({
       {/* Same fallback the backend uses when it can't resolve initials. */}
       {user && <UserAvatar userId={user.id} initials={user.initials ?? 'U'} />}
       <div className="flex-1 min-w-0 flex flex-col gap-2">
-        <Textarea
+        <RichTextEditor
+          key={editorKey}
           {...register('content')}
+          previewSource={content}
           aria-label="Add a comment"
-          placeholder="Add a comment…"
+          placeholder="Add a comment… Markdown supported"
           maxLength={COMMENT_MAX_LENGTH}
           disabled={mutation.isPending}
           onKeyDown={(e) => {

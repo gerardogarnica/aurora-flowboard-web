@@ -3,7 +3,6 @@ import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import {
   DropdownMenu,
@@ -21,6 +20,9 @@ import {
   type WorkItemCommentFormValues,
 } from '../schemas/work-item-comment.schema'
 import { SUBMIT_SHORTCUT_LABEL, isSubmitShortcut } from '@/shared/constants/platform'
+import { RichTextContent } from '@/shared/components/RichTextContent'
+import { RichTextEditor } from '@/shared/components/RichTextEditor'
+import { normalizeRichText } from '@/shared/lib/rich-text'
 import { CommentCharCounter } from './CommentCharCounter'
 import { UserAvatar } from '@/shared/components/UserAvatar'
 import type { WorkItemComment } from '../types/work-item.types'
@@ -49,10 +51,12 @@ function CommentEditor({
   const { ref: registerRef, ...contentField } = register('content')
 
   const content = useWatch({ control, name: 'content' })
-  const trimmed = content.trim()
-  const canSave = trimmed.length > 0 && trimmed !== initialContent.trim()
+  // Compared as the API will store them: a change in surrounding blank space alone is no edit.
+  const canSave =
+    workItemCommentSchema.safeParse({ content }).success &&
+    normalizeRichText(content) !== normalizeRichText(initialContent)
 
-  const save = handleSubmit(({ content }) => onSave(content))
+  const save = handleSubmit(({ content }) => onSave(normalizeRichText(content)))
 
   // Caret at the end, not select-all: editing a comment is usually a tweak, not a rewrite.
   useEffect(() => {
@@ -70,8 +74,9 @@ function CommentEditor({
       }}
       className="flex flex-col gap-2"
     >
-      <Textarea
+      <RichTextEditor
         {...contentField}
+        previewSource={content}
         ref={(el) => {
           registerRef(el)
           textareaRef.current = el
@@ -210,7 +215,7 @@ export function WorkItemCommentCard({
         {isEditing ? (
           <CommentEditor initialContent={content} onSave={handleSave} onCancel={handleCancel} />
         ) : (
-          <p className="text-sm text-foreground whitespace-pre-wrap break-words">{content}</p>
+          <RichTextContent text={content} className="text-sm" />
         )}
       </div>
 

@@ -11,11 +11,26 @@ paths:
 ## `InlineEditText`
 
 - **Read mode:** a real `<button>` (Tab + Enter/Space), or plain text when `!canEdit`.
-- **Commit and cancel:** Enter (single-line) or Ctrl/⌘+Enter (`multiline`) and blur commit. Escape cancels and calls `stopPropagation`, so it doesn't close a surrounding Dialog.
+- **Single-line only** (titles, names). Multi-line rich text goes through `RichTextEditor`.
+- **Commit and cancel:** Enter and blur commit. Escape cancels and calls `stopPropagation`, so it doesn't close a surrounding Dialog.
 - **`onCommit`:** pass `(v) => mutation.mutateAsync(v)`. A rejected promise reopens the editor with what the user typed.
-- **`maxLength`:** a hard input limit when single-line. When multiline it never blocks typing: over the limit the counter turns red and saving is refused.
+- **`maxLength`:** a hard input limit.
 - **Focus:** returns to the button from its **ref callback**, during React's commit. A later `requestAnimationFrame` loses to Base UI's Dialog focus manager, which grabs focus in a microtask.
 - **Edit hint:** the "Edit …" hint is a `hidden` element wired through `aria-describedby`. Visible text inside a `DialogTitle` would leak into the dialog's accessible name.
+
+## `RichTextEditor` / `RichTextContent`
+
+- **`RichTextContent`** renders through `renderRichText` (marked + DOMPurify) into `.rich-text`, whose typography lives in `index.css` (`@layer components`, sized in `em` to follow the container's `text-sm`).
+- **`RichTextEditor`** takes every `Textarea` prop (`register(...)` spreads straight in, ref included) plus `previewSource`, the text to preview (`useWatch`).
+  - The Write panel is `keepMounted`: the textarea's value, caret and undo history survive a trip to Preview.
+  - `onKeyDown` sits on the wrapper, so it also hears keys while a tab has focus. `className` styles the textarea; `wrapperClassName` the wrapper.
+  - The preview opens at the textarea's height, so the layout doesn't jump.
+  - It keeps its own tab; to reset it to Write (after posting), remount it with a `key`.
+- **Formatting toolbar** (`MarkdownToolbar`, in the tab row through `UnderlineTabs`' `listAside`, hidden in Preview): heading, bold, italic, strikethrough, quote, code, link, lists, task list, table, so nobody needs to know the syntax.
+  - The edits are pure functions in `shared/lib/markdown-format.ts` (`applyMarkdownFormat`, `continueList`), tested on their own. They toggle (Bold on bold text unbolds), insert a selected placeholder when nothing is selected, and keep blocks (lists, quotes, tables, code fences) separated from paragraph lines so Markdown doesn't swallow the next line into them.
+  - Edits go in through `document.execCommand('insertText')`, so Ctrl/⌘+Z undoes them and the `input` event reaches react-hook-form's `register`. Never assign `textarea.value`: it skips both. The fallback (jsdom) is `setRangeText` plus an `input` event.
+  - Shortcuts on the textarea: Ctrl/⌘+B / I / K (`isModShortcut` + `modShortcutLabel` in `platform.ts`), and Enter inside a list item starts the next one (Enter on an empty item ends the list).
+  - The toolbar is one Tab stop (roving tabindex, arrows / Home / End). Its buttons `preventDefault` on mousedown, so a click keeps the textarea's focus and selection. The Write panel has `tabIndex={-1}`, so Shift+Tab goes from the textarea straight to the toolbar.
 
 ## `DatePicker`
 

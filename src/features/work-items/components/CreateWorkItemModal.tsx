@@ -11,8 +11,9 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { DatePicker } from '@/shared/components/DatePicker'
+import { RichTextEditor } from '@/shared/components/RichTextEditor'
+import { hasRichTextContent, normalizeRichText } from '@/shared/lib/rich-text'
 import { startOfToday } from '@/shared/lib/date-format'
 import { getErrorMessage } from '@/shared/lib/error-message'
 import { AssigneeSelect } from './AssigneeSelect'
@@ -47,7 +48,7 @@ const DEFAULT_VALUES: CreateWorkItemFormValues = {
 function toPayload(values: CreateWorkItemFormValues, projectId: string): CreateWorkItemRequest {
   return {
     title: values.title.trim(),
-    description: values.description.trim() || null,
+    description: hasRichTextContent(values.description) ? normalizeRichText(values.description) : null,
     type: values.type,
     priority: values.priority,
     projectId,
@@ -114,10 +115,11 @@ function CreateWorkItemForm({ project, onClose }: { project: Project; onClose: (
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="wi-description">Description</Label>
-        <Textarea
+        <RichTextEditor
           id="wi-description"
+          previewSource={allValues.description ?? ''}
           rows={3}
-          placeholder="Add more context…"
+          placeholder="Add more context… Markdown supported"
           className="resize-none max-h-48"
           aria-invalid={!!errors.description}
           aria-describedby={errors.description ? 'wi-description-error' : undefined}
