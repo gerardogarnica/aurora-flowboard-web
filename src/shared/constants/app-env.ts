@@ -29,6 +29,8 @@ interface EnvRibbonTheme {
   surface: string
   /** Glow-dot fill — the sidebar's status vocabulary, reused. */
   dot: string
+  /** The favicon with a dot in the ribbon's color, so the tab tells the environment apart too. */
+  favicon: string
 }
 
 /**
@@ -44,6 +46,7 @@ export const ENV_RIBBON: Record<Exclude<AppEnv, 'production'>, EnvRibbonTheme> =
     ariaLabel: 'Entorno de pruebas (staging). Este no es el sitio de producción.',
     surface: 'bg-amber-50 text-amber-700 border-amber-200',
     dot: 'bg-amber-500',
+    favicon: '/favicon-staging.svg?v=2',
   },
   development: {
     label: 'Entorno de desarrollo · Local',
@@ -51,5 +54,6 @@ export const ENV_RIBBON: Record<Exclude<AppEnv, 'production'>, EnvRibbonTheme> =
     ariaLabel: 'Entorno de desarrollo local. Este no es el sitio de producción.',
     surface: 'bg-violet-50 text-violet-700 border-violet-200',
     dot: 'bg-violet-500',
+    favicon: '/favicon-development.svg?v=2',
   },
 }

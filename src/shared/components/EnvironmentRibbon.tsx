@@ -12,13 +12,19 @@ import { APP_ENV, ENV_RIBBON } from '@/shared/constants/app-env'
  */
 export function EnvironmentRibbon() {
   const theme = ENV_RIBBON[APP_ENV === 'staging' ? 'staging' : 'development']
-  const { titlePrefix } = theme
+  const { titlePrefix, favicon } = theme
 
   useEffect(() => {
     if (!document.title.startsWith(titlePrefix)) {
       document.title = `${titlePrefix} ${document.title}`
     }
   }, [titlePrefix])
+
+  // The SVG icon is the one browsers pick; favicon.ico stays for those without SVG support.
+  useEffect(() => {
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"][type="image/svg+xml"]')
+    if (icon) icon.href = favicon
+  }, [favicon])
 
   return (
     <div
