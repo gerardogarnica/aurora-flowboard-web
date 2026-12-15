@@ -22,14 +22,13 @@ Aurora borealis at midnight: deep near-black, cool teal (~210°), soft violet (~
 ```
 Teal glow:   oklch(0.88 0.07 210 / 0.42)  — background radial, 22% 65%
 Violet glow: oklch(0.86 0.05 272 / 0.34)  — background radial, 78% 22%
-Wave teal:   oklch(0.78 0.10 205)          — SVG logomark arc 1
-Wave violet: oklch(0.75 0.08 268)          — SVG logomark arc 2
+Wave teal:   oklch(0.78 0.10 205)          — login brand panel blob
+Wave violet: oklch(0.75 0.08 268)          — login brand panel blob
 ```
 
 ### Token System
 All structural tokens use the existing shadcn neutral palette (see `src/index.css`). Aurora values are applied only as:
 - Background atmosphere on full-page views (radial gradients)
-- The SVG logomark strokes
 
 ---
 
@@ -43,32 +42,7 @@ background: radial-gradient(ellipse at 22% 65%, oklch(0.88 0.07 210 / 0.42) 0%, 
             oklch(0.985 0 0);
 ```
 
-**SVG Logomark:** Two aurora-wave arcs on a dark (oklch(0.205 0 0)) rounded-square (rx=9). Arc 1 is teal, Arc 2 is violet at 0.65 opacity. 36×36px display size.
-
-```tsx
-function AuroraLogoMark() {
-  return (
-    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <rect width="36" height="36" rx="9" fill="oklch(0.205 0 0)" />
-      <path
-        d="M8 22 Q11 12 16 15 Q21 18 26 9"
-        stroke="oklch(0.78 0.1 205)"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <path
-        d="M8 27 Q12 19 16 21.5 Q20 24 26 16"
-        stroke="oklch(0.75 0.08 268)"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        fill="none"
-        opacity="0.65"
-      />
-    </svg>
-  )
-}
-```
+**Logomark (`FlowboardLogoMark`, `shared/components/`):** the logo's two flow arrows, white (`primary-foreground`) on a `primary` rounded tile (32-unit grid, `rx=7`). It's the favicon's drawing (`public/favicon.svg`) in theme tokens; change both together. Square, sized with `className`: `size-8` in the sidebar header, `size-14` on the login page. Always beside the "Flowboard" wordmark, so it's `aria-hidden`.
 
 ---
 
@@ -225,7 +199,7 @@ const BREADCRUMBS: Record<string, string[]> = {
 | Component | Location | Notes |
 |---|---|---|
 | LoginPage | `src/features/auth/components/LoginPage.tsx` | Full auth form with aurora backdrop + logomark |
-| AuroraLogoMark | Inside LoginPage | Inline SVG, reusable — extract if used elsewhere |
+| FlowboardLogoMark | `src/shared/components/FlowboardLogoMark.tsx` | The logomark, shared by LoginPage and the Sidebar header |
 | useLogin | `src/features/auth/hooks/useLogin.ts` | React Query mutation, stores token, navigates on success |
 | auth.service | `src/features/auth/services/auth.service.ts` | POST /auth/login via axiosInstance |
 | Sidebar | `src/app/layout/Sidebar.tsx` | See sidebar patterns below |
@@ -255,7 +229,7 @@ This works regardless of sidebar hue and avoids the blue tint that `bg-sidebar-a
 
 **Section labels:** `text-[10px] font-semibold tracking-widest text-muted-foreground uppercase` — whisper-quiet, purely structural.
 
-**Org header:** `w-8 h-8 rounded-lg bg-primary` square with custom SVG icon (not initials). Org name in `text-sm font-semibold`, subtitle in `text-xs text-muted-foreground`.
+**Org header:** `FlowboardLogoMark` at `size-8` (the favicon's tile, not initials). Org name in `text-sm font-semibold`, subtitle in `text-xs text-muted-foreground`.
 
 **User footer:** Avatar circle with user initials from `useAuthStore`, name + email truncated, notification bell with `bg-primary` count badge. Pinned with `mt-auto border-t border-sidebar-border`.
 
