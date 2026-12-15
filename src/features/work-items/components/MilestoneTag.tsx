@@ -17,10 +17,12 @@ export function MilestoneTag({ name, color, className }: { name: string; color: 
         render={
           <Badge
             variant="secondary"
-            className={cn('border-transparent font-normal truncate', className)}
+            className={cn('border-transparent font-normal', className)}
             style={{ backgroundColor: `${hex}${SWATCH_TINT_ALPHA}`, color: ink }}
           >
-            {name}
+            {/* Its own span: the Badge is a flex box, and text directly inside a flex box is
+                clipped without an ellipsis. */}
+            <span className="truncate">{name}</span>
           </Badge>
         }
       />

@@ -94,7 +94,7 @@ con el mismo contrato de fallback que `resolveSwatchColor`. Valores precomputado
 ### RF-3 — Campo Color en `MilestoneFormModal`
 
 Campo obligatorio `Color` (sin sufijo "(optional)"), entre Description y las fechas, renderizado con
-`ColorSwatchGrid size="sm"` **inline** (no popover). Wired a react-hook-form vía `Controller`.
+`ColorSwatchGrid` **inline** (no popover), centrado y del mismo tamaño que en los modales de proyecto. Wired a react-hook-form vía `Controller`.
 
 - **Crear:** preseleccionado con el color del proyecto padre (`defaultColor`), el mismo criterio del
   backfill del backend; si el proyecto todavía no cargó, `DEFAULT_SWATCH_COLOR`.
@@ -167,8 +167,8 @@ sidebar sale de `['project-milestones']`, que ya se invalida).
 | Elemento | Tratamiento |
 |---|---|
 | Label del campo | `Color`, sin "(optional)" — junto a Name, los dos obligatorios |
-| Picker | `ColorSwatchGrid size="sm"`, inline, alineado a la izquierda |
-| Error de validación | `Color is required`, `text-xs text-destructive` bajo el grid |
+| Picker | `ColorSwatchGrid` (tamaño por defecto), inline, centrado como en los modales de proyecto |
+| Error de validación | `Color is required`, `text-xs text-destructive`, centrado bajo el grid |
 | Punto de color (listado / sidebar) | `w-2.5 h-2.5 rounded-full shrink-0`, `backgroundColor: hex` |
 | Chip del board | `Badge` actual sin ícono, `backgroundColor: hex+1F`, `color: ink` |
 | Fallback | `resolveSwatchColor('')` → `#94A3B8` |
@@ -285,7 +285,7 @@ contrato (POST, PUT, GET milestones, GET board, GET work-item) son simultáneos.
 1. `color` es la clave del swatch (`"orange"`), no el hex.
 2. El color sale del catálogo fijo de 20 `SWATCH_COLORS`; sin input libre.
 3. Default al crear = color del proyecto padre.
-4. Picker inline (`ColorSwatchGrid size="sm"`), no popover.
+4. Picker inline (`ColorSwatchGrid`, centrado), no popover.
 5. Campo Color entre Description y las fechas.
 6. En el listado, punto a la izquierda del nombre; sin columna nueva.
 7. En la tarjeta del board, el color tiñe fondo + texto e ícono del badge.
