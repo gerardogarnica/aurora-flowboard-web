@@ -21,6 +21,7 @@ paths:
 - **`setup.ts`:** jest-dom matchers, the MSW server lifecycle, and Testing Library's `cleanup()` plus `localStorage.clear()` after each test.
 - **`msw-server.ts`:** `server` has **no default handlers**, and `onUnhandledRequest: 'error'` fails any request a test didn't declare. Each test adds its own with `server.use(http.get(apiUrl('/v1/…'), …))`. `resetHandlers()` runs after each test.
 - **`query-wrapper.tsx`:** `createTestQueryClient()` (no retries, `gcTime: Infinity`) and `createWrapper(client)` for `renderHook` / `render`. Every test gets a fresh client, never the app's `queryClient` singleton.
+- **`rich-text-editor.ts`:** `findEditor(name)` returns a `RichTextEditor`'s Tiptap instance with `write(markdown)` and `select(from, to)`. With `loadOnFocus` it first focuses the plain field, as a user would. jsdom can't type into a contenteditable, so `fireEvent.change` doesn't work on it.
 - **`fixtures/board.ts`:** `makeBoardItem(overrides)` and `makeColumn(stateId, items, overrides)`. The column rewrites its items' `flowStateId` / `flowStateName` the way the API sends them.
 
 ## Conventions

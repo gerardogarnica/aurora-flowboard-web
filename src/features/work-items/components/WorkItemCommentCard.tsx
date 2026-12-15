@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -15,7 +15,7 @@ import { formatDateTime } from '@/shared/lib/date-format'
 import { useUpdateWorkItemComment } from '../hooks/useUpdateWorkItemComment'
 import { useDeleteWorkItemComment } from '../hooks/useDeleteWorkItemComment'
 import {
-  COMMENT_MAX_LENGTH,
+  isCommentTooLong,
   workItemCommentSchema,
   type WorkItemCommentFormValues,
 } from '../schemas/work-item-comment.schema'
@@ -43,12 +43,10 @@ function CommentEditor({
   onSave: (content: string) => void
   onCancel: () => void
 }) {
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
-  const { register, handleSubmit, control } = useForm<WorkItemCommentFormValues>({
+  const { handleSubmit, control } = useForm<WorkItemCommentFormValues>({
     resolver: zodResolver(workItemCommentSchema),
     defaultValues: { content: initialContent },
   })
-  const { ref: registerRef, ...contentField } = register('content')
 
   const content = useWatch({ control, name: 'content' })
   // Compared as the API will store them: a change in surrounding blank space alone is no edit.
@@ -58,14 +56,6 @@ function CommentEditor({
 
   const save = handleSubmit(({ content }) => onSave(normalizeRichText(content)))
 
-  // Caret at the end, not select-all: editing a comment is usually a tweak, not a rewrite.
-  useEffect(() => {
-    const el = textareaRef.current
-    if (!el) return
-    el.focus()
-    el.setSelectionRange(el.value.length, el.value.length)
-  }, [])
-
   return (
     <form
       onSubmit={(e) => {
@@ -74,27 +64,31 @@ function CommentEditor({
       }}
       className="flex flex-col gap-2"
     >
-      <RichTextEditor
-        {...contentField}
-        previewSource={content}
-        ref={(el) => {
-          registerRef(el)
-          textareaRef.current = el
-        }}
-        aria-label="Edit comment"
-        maxLength={COMMENT_MAX_LENGTH}
-        onKeyDown={(e) => {
-          if (isSubmitShortcut(e)) {
-            e.preventDefault()
-            if (canSave) save()
-          } else if (e.key === 'Escape') {
-            // Keep Escape from also closing the work item modal around us.
-            e.preventDefault()
-            e.stopPropagation()
-            onCancel()
-          }
-        }}
-        className="min-h-19 max-h-54 text-sm resize-none"
+      <Controller
+        control={control}
+        name="content"
+        render={({ field }) => (
+          <RichTextEditor
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            autoFocus
+            aria-label="Edit comment"
+            aria-invalid={isCommentTooLong(content) || undefined}
+            onKeyDown={(e) => {
+              if (isSubmitShortcut(e)) {
+                e.preventDefault()
+                if (canSave) save()
+              } else if (e.key === 'Escape') {
+                // Keep Escape from also closing the work item modal around us.
+                e.preventDefault()
+                e.stopPropagation()
+                onCancel()
+              }
+            }}
+            className="min-h-19 max-h-54"
+          />
+        )}
       />
       <div className="flex items-center justify-end gap-3">
         <CommentCharCounter length={content.length} />

@@ -16,4 +16,9 @@ export const workItemCommentSchema = z.object({
     .refine(hasRichTextContent, 'Comment cannot be empty'),
 })
 
+/** Typing is never blocked at the limit, so a comment can go over it; it just can't be sent. */
+export function isCommentTooLong(content: string): boolean {
+  return content.length > COMMENT_MAX_LENGTH
+}
+
 export type WorkItemCommentFormValues = z.input<typeof workItemCommentSchema>

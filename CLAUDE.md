@@ -63,7 +63,7 @@ pnpm preview    # preview production build
 | A person's avatar | `UserAvatar` / `UnassignedAvatar` (color hashed from `userId`) |
 | Client-side tabs / routed tabs | `UnderlineTabs` + `UnderlineTabsPanel` / `RouteTabs` |
 | Click-to-edit text | `InlineEditText` (single-line) |
-| Markdown text (descriptions, comments) | `RichTextContent` to show, `RichTextEditor` (Write / Preview + formatting toolbar) to write; never trim it (see `work-items.md`) |
+| Markdown text (descriptions, comments) | `RichTextContent` to show, `RichTextEditor` (visual editor, Markdown in and out) to write; never trim it (see `work-items.md`) |
 | Any date field | `DatePicker` (string `YYYY-MM-DD`), never `<input type="date">` |
 | Color choice | `ColorSwatchGrid` |
 | Empty, error and table states | `EmptyState`, `ErrorState` (`onRetry` = `refetch`), `DataTable` |

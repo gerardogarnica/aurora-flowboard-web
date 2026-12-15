@@ -8,6 +8,7 @@ import {
   List,
   ListOrdered,
   ListTodo,
+  SquareCode,
   Strikethrough,
   Table,
   TextQuote,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { cn } from '@/lib/utils'
 import { IS_MAC, modShortcutLabel } from '@/shared/constants/platform'
 import type { MarkdownFormat } from '@/shared/lib/markdown-format'
 
@@ -22,7 +24,7 @@ interface ToolbarAction {
   format: MarkdownFormat
   label: string
   icon: LucideIcon
-  /** The Ctrl/⌘ letter `RichTextEditor` binds to it, shown in the tooltip. */
+  /** The Ctrl/⌘ letter the editors bind to it, shown in the tooltip. */
   shortcut?: string
 }
 
@@ -36,6 +38,7 @@ const GROUPS: ToolbarAction[][] = [
   [
     { format: 'quote', label: 'Quote', icon: TextQuote },
     { format: 'code', label: 'Code', icon: Code },
+    { format: 'codeBlock', label: 'Code block', icon: SquareCode },
     { format: 'link', label: 'Link', icon: Link, shortcut: 'k' },
   ],
   [
@@ -50,17 +53,20 @@ const ACTION_COUNT = GROUPS.flat().length
 /** Index of each group's first button among all of them. */
 const GROUP_OFFSETS = GROUPS.map((_, i) => GROUPS.slice(0, i).flat().length)
 
-interface MarkdownToolbarProps {
+interface RichTextToolbarProps {
   onFormat: (format: MarkdownFormat) => void
+  /** The formats at the caret, shown pressed. Omit where that isn't known (plain Markdown). */
+  activeFormats?: MarkdownFormat[]
   disabled?: boolean
+  className?: string
 }
 
 /**
- * Formatting buttons for `RichTextEditor`, so people can format without knowing Markdown. It's one
+ * Formatting buttons for the rich text editors, so people can format without knowing Markdown. It's one
  * Tab stop (a roving tabindex: arrows, Home and End move between buttons), and the buttons don't
- * take focus on click, so the textarea keeps its selection.
+ * take focus on click, so the text keeps its selection.
  */
-export function MarkdownToolbar({ onFormat, disabled }: MarkdownToolbarProps) {
+export function RichTextToolbar({ onFormat, activeFormats, disabled, className }: RichTextToolbarProps) {
   const [activeIndex, setActiveIndex] = useState(0)
   const buttonsRef = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -89,7 +95,7 @@ export function MarkdownToolbar({ onFormat, disabled }: MarkdownToolbarProps) {
         role="toolbar"
         aria-label="Formatting"
         onKeyDown={handleKeyDown}
-        className="flex items-center gap-0.5 pb-1 overflow-x-auto"
+        className={cn('flex items-center gap-0.5 overflow-x-auto', className)}
       >
         {GROUPS.map((group, groupIndex) => (
           <Fragment key={group[0].format}>
@@ -109,11 +115,12 @@ export function MarkdownToolbar({ onFormat, disabled }: MarkdownToolbarProps) {
                         variant="ghost"
                         size="icon-xs"
                         aria-label={label}
+                        aria-pressed={activeFormats?.includes(format)}
                         aria-keyshortcuts={shortcut ? `${IS_MAC ? 'Meta' : 'Control'}+${shortcut.toUpperCase()}` : undefined}
                         tabIndex={buttonIndex === activeIndex ? 0 : -1}
                         disabled={disabled}
-                        className="text-muted-foreground hover:text-foreground"
-                        // Keep focus (and the selection) in the textarea on click.
+                        className="text-muted-foreground hover:text-foreground aria-pressed:bg-primary/10 aria-pressed:text-primary"
+                        // Keep focus (and the selection) in the text on click.
                         onMouseDown={(e) => e.preventDefault()}
                         onFocus={() => setActiveIndex(buttonIndex)}
                         onClick={() => onFormat(format)}

@@ -1,4 +1,5 @@
-import type { KeyboardEvent } from 'react'
+/** What a shortcut check needs of a keyboard event, React's or the browser's. */
+type ShortcutEvent = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>
 
 /** True on macOS and iOS — for picking ⌘ vs Ctrl in shortcut labels. */
 export const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent)
@@ -7,7 +8,7 @@ export const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test
 export const SUBMIT_SHORTCUT_LABEL = IS_MAC ? '⌘ ↵' : 'Ctrl ↵'
 
 /** Ctrl+Enter / ⌘+Enter — plain Enter stays a newline. Keep in sync with `SUBMIT_SHORTCUT_LABEL`. */
-export function isSubmitShortcut(e: KeyboardEvent): boolean {
+export function isSubmitShortcut(e: ShortcutEvent): boolean {
   return e.key === 'Enter' && (e.metaKey || e.ctrlKey)
 }
 
@@ -17,6 +18,6 @@ export function modShortcutLabel(key: string): string {
 }
 
 /** Ctrl/⌘ + `key` with no Shift or Alt, so Ctrl+Shift+I (dev tools) and the like stay free. */
-export function isModShortcut(e: KeyboardEvent, key: string): boolean {
+export function isModShortcut(e: ShortcutEvent, key: string): boolean {
   return (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === key.toLowerCase()
 }

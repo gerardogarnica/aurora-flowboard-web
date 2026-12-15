@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { useId, useRef, useState, type MouseEvent } from 'react'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -30,13 +30,11 @@ function DescriptionEditor({
   onCancel: () => void
 }) {
   const counterId = useId()
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
-  const { register, handleSubmit, control } = useForm<WorkItemDescriptionFormValues>({
+  const { handleSubmit, control } = useForm<WorkItemDescriptionFormValues>({
     resolver: zodResolver(workItemDescriptionSchema),
     mode: 'onChange',
     defaultValues: { description: initialText },
   })
-  const { ref: registerRef, ...descriptionField } = register('description')
 
   const description = useWatch({ control, name: 'description' })
   const isOverLimit = description.length > WORK_ITEM_DESCRIPTION_MAX_LENGTH
@@ -46,14 +44,6 @@ function DescriptionEditor({
 
   const save = handleSubmit(({ description }) => onSave(description))
 
-  // Caret at the end: editing a long text is usually a tweak, not a rewrite.
-  useEffect(() => {
-    const el = textareaRef.current
-    if (!el) return
-    el.focus()
-    el.setSelectionRange(el.value.length, el.value.length)
-  }, [])
-
   return (
     <form
       onSubmit={(e) => {
@@ -62,30 +52,34 @@ function DescriptionEditor({
       }}
       className="flex flex-col gap-2"
     >
-      <RichTextEditor
-        {...descriptionField}
-        ref={(el) => {
-          registerRef(el)
-          textareaRef.current = el
-        }}
-        previewSource={description}
-        aria-label="Description"
-        placeholder="Add a description… Markdown supported"
-        aria-invalid={isOverLimit || undefined}
-        aria-describedby={counterId}
-        onKeyDown={(e) => {
-          if (isSubmitShortcut(e)) {
-            e.preventDefault()
-            if (canSave) save()
-          } else if (e.key === 'Escape') {
-            // Keep Escape from also closing the work item modal around us — from the Preview
-            // tab too, where a closed modal would take the unsaved draft with it.
-            e.preventDefault()
-            e.stopPropagation()
-            onCancel()
-          }
-        }}
-        className="min-h-32 max-h-64 text-sm resize-none"
+      <Controller
+        control={control}
+        name="description"
+        render={({ field }) => (
+          <RichTextEditor
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            autoFocus
+            aria-label="Description"
+            placeholder="Add a description…"
+            aria-invalid={isOverLimit || undefined}
+            aria-describedby={counterId}
+            onKeyDown={(e) => {
+              if (isSubmitShortcut(e)) {
+                e.preventDefault()
+                if (canSave) save()
+              } else if (e.key === 'Escape') {
+                // Keep Escape from also closing the work item modal around us, which would take
+                // the unsaved draft with it.
+                e.preventDefault()
+                e.stopPropagation()
+                onCancel()
+              }
+            }}
+            className="min-h-32 max-h-96"
+          />
+        )}
       />
       <div className="flex items-center justify-end gap-3">
         {/* Typing is never blocked: over the limit the counter turns red and Save is refused,
@@ -111,8 +105,8 @@ function DescriptionEditor({
 }
 
 /**
- * The work item's description: rendered Markdown, edited with a Write / Preview editor that only
- * saves on Save or Ctrl/⌘+Enter. Each save is one PATCH, so one change-log entry.
+ * The work item's description: rendered rich text, edited in a `RichTextEditor` that only saves on
+ * Save or Ctrl/⌘+Enter. Each save is one PATCH, so one change-log entry.
  */
 export function WorkItemDescription({
   workItemId,

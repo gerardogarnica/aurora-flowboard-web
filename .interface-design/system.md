@@ -574,20 +574,21 @@ Pattern for a conversational list inside a detail surface. Used for the Comments
 - **`(edited)` is a tooltip trigger**, not bare text: hovering it reveals when the comment was edited. The row needs a `TooltipProvider` above it; `CommentsTab` wraps the whole tab in one.
 - **Avatar initials come from the API** (`authorInitials`), never from the full name: the backend owns the initials rule.
 
-**Composer: aligned with the thread.** It sits above the list, since comments arrive newest-first. It is `flex gap-3`: the viewer's `UserAvatar` (`user.initials ?? 'U'`), then a column holding a `RichTextEditor` (Write / Preview tabs over the textarea, with the formatting toolbar right-aligned in the same row as ghost `icon-xs` buttons and hairline separators between groups; the avatar lines up with the tab row) and a right-aligned footer row. 24px avatar + `gap-3` (12px) puts the editor at the same 36px indent as the comment text (`pl-9`), so the composer reads as the next entry in the thread, not a separate form.
-- Textarea (inside `RichTextEditor`): `min-h-19 max-h-54 text-sm resize-none` (about 3 to 10 lines; `field-sizing-content` grows it). Set `maxLength` to the backend limit.
+**Composer: aligned with the thread.** It sits above the list, since comments arrive newest-first. It is `flex gap-3`: the viewer's `UserAvatar` (`user.initials ?? 'U'`), then a column holding a `RichTextEditor` (one bordered box: a toolbar row of ghost `icon-xs` buttons with hairline separators between groups, active formats in `bg-primary/10 text-primary`, over the text, which always looks as it will read; the avatar lines up with the toolbar) and a right-aligned footer row. 24px avatar + `gap-3` (12px) puts the editor at the same 36px indent as the comment text (`pl-9`), so the composer reads as the next entry in the thread, not a separate form.
+- Text area (`RichTextEditor`'s `className`): `min-h-19 max-h-54` (about 3 to 10 lines, then it scrolls). The link field and the table actions open as an extra row under the toolbar, only while they apply.
+- Comment composer at rest: a one-line `Textarea` (`min-h-9`) with the same placeholder. Focus expands it into the full editor, toolbar included.
 - Footer, `flex items-center justify-end gap-3`, in this order: `CommentCharCounter` → shortcut hint (`{SUBMIT_SHORTCUT_LABEL} to send`, `text-xs text-muted-foreground/70`) → `Button size="sm"`.
 - The submit button is disabled while the trimmed text is empty. While sending, its label changes (`Loader2` + "Commenting…"), per the Loading Button pattern.
 - The whole composer is **omitted, not disabled**, when the viewer can't write. No explanatory text.
 
-**Character counter: hidden until it matters.** `CommentCharCounter` renders nothing below `COMMENT_COUNTER_THRESHOLD` (3600 of 4000), then shows `3,812 / 4,000` (`tabular-nums`, `toLocaleString('en-US')`), turning `text-destructive` at the limit. A permanent `0/4000` is noise on a field where almost nobody gets near the limit. This differs from `EditableDescription`'s always-on counter.
+**Character counter: hidden until it matters.** `CommentCharCounter` renders nothing below `COMMENT_COUNTER_THRESHOLD` (3600 of 4000), then shows `3,812 / 4,000` (`tabular-nums`, `toLocaleString('en-US')`), turning `text-destructive` with "Too long to send" over the limit. Typing is never blocked. A permanent `0/4000` is noise on a field where almost nobody gets near the limit. This differs from `EditableDescription`'s always-on counter.
 
 **Author-only actions: a `⋯` menu, ghost on purpose.** `DropdownMenu` with a `Button variant="ghost" size="icon-xs"` trigger (`ml-auto text-muted-foreground`, `aria-label="Comment actions"`), `DropdownMenuContent align="end"`. Items: **Edit** (`Pencil`) and **Delete** (`Trash2`, `variant="destructive"`).
 - This is the documented exception to "never ghost for icon-only buttons": `⋯` is a well-known overflow affordance inside the row's own header, and a filled chip on each of your own comments would be louder than the comments.
 - **Rendered only for the author**, and only when the surface is writable. Comments by others show nothing, not a disabled menu. That differs from the Permission-Gated Role Control pattern, where showing the boundary matters. Here there is nothing to explain: you simply can't edit someone else's words.
 - **Hidden while that row is in edit mode.** After a Cancel, the row focuses the trigger again via a ref (`refocusTrigger` + effect).
 
-**Inline edit: in place, one row at a time.** Edit swaps the `<p>` for the same textarea and footer as the composer: hint `{SUBMIT_SHORTCUT_LABEL} to save · Esc to cancel`, then **Cancel** (`outline`, `sm`) and **Save** (`sm`).
+**Inline edit: in place, one row at a time.** Edit swaps the text for the same editor and footer as the composer: hint `{SUBMIT_SHORTCUT_LABEL} to save · Esc to cancel`, then **Cancel** (`outline`, `sm`) and **Save** (`sm`).
 - **Save** is disabled while the trimmed text is empty or unchanged.
 - The caret goes to the **end** (not select-all like the single-line renames): editing a comment is usually a tweak.
 - **Esc must `stopPropagation()`**, otherwise it also closes the work-item `Dialog` around it.
@@ -598,7 +599,7 @@ Pattern for a conversational list inside a detail surface. Used for the Comments
 - Title: "Delete this comment?". Buttons: **Cancel** / **Delete**.
 - The dialog closes **before** the optimistic removal, so it never shows a pending state.
 
-**Keyboard shortcut.** Ctrl/⌘+Enter submits in both composer and editor; plain Enter is a newline, except inside a list item, where it starts the next one. Ctrl/⌘+B / I / K format the selection like the toolbar. The label and the detector (`SUBMIT_SHORTCUT_LABEL`, `isSubmitShortcut`) live together in `src/shared/constants/platform.ts`, so what's shown and what's handled can't drift. Reuse both for any multiline field with a submit shortcut.
+**Keyboard shortcut.** Ctrl/⌘+Enter submits in both composer and editor; plain Enter starts a new paragraph or list item. Ctrl/⌘+B / I / K format the selection like the toolbar. The label and the detector (`SUBMIT_SHORTCUT_LABEL`, `isSubmitShortcut`) live together in `src/shared/constants/platform.ts`, so what's shown and what's handled can't drift. Reuse both for any multiline field with a submit shortcut.
 
 ---
 

@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import { apiUrl, server } from '@/test/msw-server'
 import { createTestQueryClient, createWrapper } from '@/test/query-wrapper'
+import { findEditor } from '@/test/rich-text-editor'
 import { WorkItemCommentComposer } from './WorkItemCommentComposer'
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
@@ -22,7 +23,7 @@ function serveCommentPost() {
   return bodies
 }
 
-function renderComposer() {
+async function renderComposer() {
   const onAdded = vi.fn()
   const Wrapper = createWrapper(createTestQueryClient())
   render(
@@ -30,83 +31,146 @@ function renderComposer() {
       <WorkItemCommentComposer workItemId={WORK_ITEM_ID} projectId={PROJECT_ID} onAdded={onAdded} />
     </Wrapper>,
   )
-  return { onAdded, textarea: screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Add a comment' }) }
+  return { onAdded, ...(await findEditor('Add a comment')) }
 }
 
+const button = (name: string) => screen.getByRole('button', { name })
+
 describe('WorkItemCommentComposer', () => {
-  it('previews the comment without publishing it (FLW-59 C2)', () => {
+  it('is a plain field until it gets focus, so reading never loads the editor', async () => {
+    serveCommentPost()
+    const Wrapper = createWrapper(createTestQueryClient())
+    render(
+      <Wrapper>
+        <WorkItemCommentComposer workItemId={WORK_ITEM_ID} projectId={PROJECT_ID} onAdded={vi.fn()} />
+      </Wrapper>,
+    )
+
+    expect(screen.getByRole('textbox', { name: 'Add a comment' }).tagName).toBe('TEXTAREA')
+    expect(screen.queryByRole('button', { name: 'Bold' })).toBeNull()
+
+    await findEditor('Add a comment')
+    expect(button('Bold')).toBeInTheDocument()
+  })
+
+  it('keeps what was typed while the editor loaded', async () => {
     const bodies = serveCommentPost()
-    const { textarea } = renderComposer()
+    const onAdded = vi.fn()
+    const Wrapper = createWrapper(createTestQueryClient())
+    render(
+      <Wrapper>
+        <WorkItemCommentComposer workItemId={WORK_ITEM_ID} projectId={PROJECT_ID} onAdded={onAdded} />
+      </Wrapper>,
+    )
 
-    fireEvent.change(textarea, { target: { value: '- [x] done\n- `code`' } })
-    fireEvent.click(screen.getByRole('tab', { name: 'Preview' }))
+    const field = screen.getByRole('textbox', { name: 'Add a comment' })
+    fireEvent.change(field, { target: { value: 'quick **note**' } })
+    const { textbox } = await findEditor('Add a comment')
 
-    const panel = screen.getByRole('tabpanel')
-    expect(panel.querySelector('input[type="checkbox"]')).not.toBeNull()
-    expect(panel.querySelector('code')?.textContent).toBe('code')
-    fireEvent.click(screen.getByRole('tab', { name: 'Write' }))
-    expect(textarea.value).toBe('- [x] done\n- `code`')
+    expect(textbox.querySelector('strong')?.textContent).toBe('note')
+    fireEvent.click(button('Comment'))
+    await waitFor(() => expect(onAdded).toHaveBeenCalledOnce())
+    expect(bodies).toEqual([{ content: 'quick **note**' }])
+  })
+
+  it('shows the comment formatted as it is written, without publishing it (FLW-59 C2)', async () => {
+    const bodies = serveCommentPost()
+    const { textbox, write } = await renderComposer()
+
+    write('- [x] done\n\n`code`')
+
+    expect(textbox.querySelector('input[type="checkbox"]')).not.toBeNull()
+    expect(textbox.querySelector('code')?.textContent).toBe('code')
+    expect(screen.queryByRole('tab')).toBeNull()
     expect(bodies).toEqual([])
   })
 
-  it('publishes once from the preview, then clears and returns to Write', async () => {
+  it('publishes the Markdown once, then clears', async () => {
     const bodies = serveCommentPost()
-    const { onAdded, textarea } = renderComposer()
+    const { onAdded, write } = await renderComposer()
 
-    fireEvent.change(textarea, { target: { value: '\n  **hi**  \n' } })
-    fireEvent.click(screen.getByRole('tab', { name: 'Preview' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Comment' }))
+    write('**hi**')
+    fireEvent.click(button('Comment'))
 
     await waitFor(() => expect(onAdded).toHaveBeenCalledOnce())
-    expect(bodies).toEqual([{ content: '  **hi**' }])
-    const fresh = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Add a comment' })
-    expect(fresh.value).toBe('')
-    expect(screen.getByRole('tab', { name: 'Write' })).toHaveAttribute('aria-selected', 'true')
+    expect(bodies).toEqual([{ content: '**hi**' }])
+    const fresh = await findEditor('Add a comment')
+    expect(fresh.textbox.textContent).toBe('')
+    expect(button('Comment')).toBeDisabled()
   })
 
-  it('formats the selection from the toolbar and publishes the Markdown', async () => {
+  it('formats the selection from the toolbar, which shows what is active', async () => {
     const bodies = serveCommentPost()
-    const { onAdded, textarea } = renderComposer()
+    const { onAdded, write, select } = await renderComposer()
 
-    fireEvent.change(textarea, { target: { value: 'ship it' } })
-    textarea.setSelectionRange(5, 7)
-    fireEvent.click(screen.getByRole('button', { name: 'Bold' }))
+    write('ship it')
+    select(6, 8)
+    expect(button('Bold')).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(button('Bold'))
 
-    expect(textarea.value).toBe('ship **it**')
-    expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([7, 9])
-    fireEvent.click(screen.getByRole('button', { name: 'Comment' }))
+    expect(button('Bold')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(button('Comment'))
     await waitFor(() => expect(onAdded).toHaveBeenCalledOnce())
     expect(bodies).toEqual([{ content: 'ship **it**' }])
   })
 
-  it('formats with Ctrl+B and continues a list on Enter', () => {
-    serveCommentPost()
-    const { textarea } = renderComposer()
+  it('links the selected text, asking only for the address', async () => {
+    const bodies = serveCommentPost()
+    const { onAdded, textbox, write, select } = await renderComposer()
 
-    fireEvent.keyDown(textarea, { key: 'b', ctrlKey: true })
-    expect(textarea.value).toBe('**bold text**')
+    write('see docs')
+    select(5, 9)
+    fireEvent.keyDown(textbox, { key: 'k', ctrlKey: true })
+    const url = screen.getByRole('textbox', { name: 'Link URL' })
+    fireEvent.change(url, { target: { value: 'javascript:alert(1)' } })
+    fireEvent.keyDown(url, { key: 'Enter' })
+    expect(screen.getByText('Enter a web or email address.')).toBeInTheDocument()
 
-    fireEvent.change(textarea, { target: { value: '1. first' } })
-    textarea.setSelectionRange(8, 8)
-    fireEvent.keyDown(textarea, { key: 'Enter' })
-    expect(textarea.value).toBe('1. first\n2. ')
+    fireEvent.change(url, { target: { value: 'example.com' } })
+    fireEvent.keyDown(url, { key: 'Enter' })
+
+    expect(screen.queryByRole('textbox', { name: 'Link URL' })).toBeNull()
+    fireEvent.click(button('Comment'))
+    await waitFor(() => expect(onAdded).toHaveBeenCalledOnce())
+    expect(bodies).toEqual([{ content: 'see [docs](https://example.com)' }])
   })
 
-  it('hides the toolbar in Preview', () => {
+  it('offers the table actions only inside a table', async () => {
     serveCommentPost()
-    renderComposer()
+    const { textbox } = await renderComposer()
 
-    expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: 'Preview' }))
-    expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add column' })).toBeNull()
+    fireEvent.click(button('Table'))
+    expect(textbox.querySelectorAll('th')).toHaveLength(2)
+    fireEvent.click(button('Add column'))
+    expect(textbox.querySelectorAll('th')).toHaveLength(3)
+    fireEvent.click(button('Delete table'))
+    expect(textbox.querySelector('table')).toBeNull()
   })
 
-  it('keeps Comment disabled for blank text', () => {
+  it('submits with Ctrl+Enter instead of breaking the line', async () => {
+    const bodies = serveCommentPost()
+    const { onAdded, textbox, write } = await renderComposer()
+
+    write('done')
+    fireEvent.keyDown(textbox, { key: 'Enter', ctrlKey: true })
+
+    await waitFor(() => expect(onAdded).toHaveBeenCalledOnce())
+    expect(bodies).toEqual([{ content: 'done' }])
+  })
+
+  it('refuses a blank comment and one over the limit, without cutting it', async () => {
     serveCommentPost()
-    const { textarea } = renderComposer()
+    const { textbox, write } = await renderComposer()
 
-    fireEvent.change(textarea, { target: { value: ' \n ' } })
+    write('x'.repeat(4001))
+    expect(textbox.textContent).toHaveLength(4001)
+    expect(screen.getByText(/Too long to send/)).toBeInTheDocument()
+    expect(button('Comment')).toBeDisabled()
 
-    expect(screen.getByRole('button', { name: 'Comment' })).toBeDisabled()
+    write('x')
+    expect(button('Comment')).toBeEnabled()
+    write('')
+    expect(button('Comment')).toBeDisabled()
   })
 })

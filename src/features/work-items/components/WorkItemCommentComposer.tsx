@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAuthStore } from '@/app/store/auth.store'
 import { useAddWorkItemComment } from '../hooks/useAddWorkItemComment'
 import {
-  COMMENT_MAX_LENGTH,
+  isCommentTooLong,
   workItemCommentSchema,
   type WorkItemCommentFormValues,
 } from '../schemas/work-item-comment.schema'
@@ -32,9 +32,9 @@ export function WorkItemCommentComposer({
 }) {
   const user = useAuthStore((s) => s.user)
   const mutation = useAddWorkItemComment(workItemId, projectId)
-  // Bumped after a successful post: remounts the editor, so it's back on the Write tab.
+  // Bumped after a successful post: remounts the editor, which only reads its text then.
   const [editorKey, setEditorKey] = useState(0)
-  const { register, handleSubmit, control, reset } = useForm<WorkItemCommentFormValues>({
+  const { handleSubmit, control, reset } = useForm<WorkItemCommentFormValues>({
     resolver: zodResolver(workItemCommentSchema),
     defaultValues: { content: '' },
   })
@@ -63,21 +63,30 @@ export function WorkItemCommentComposer({
       {/* Same fallback the backend uses when it can't resolve initials. */}
       {user && <UserAvatar userId={user.id} initials={user.initials ?? 'U'} />}
       <div className="flex-1 min-w-0 flex flex-col gap-2">
-        <RichTextEditor
-          key={editorKey}
-          {...register('content')}
-          previewSource={content}
-          aria-label="Add a comment"
-          placeholder="Add a comment… Markdown supported"
-          maxLength={COMMENT_MAX_LENGTH}
-          disabled={mutation.isPending}
-          onKeyDown={(e) => {
-            if (isSubmitShortcut(e)) {
-              e.preventDefault()
-              if (canSubmit) submit()
-            }
-          }}
-          className="min-h-19 max-h-54 text-sm resize-none"
+        <Controller
+          control={control}
+          name="content"
+          render={({ field }) => (
+            <RichTextEditor
+              key={editorKey}
+              // Every open work item shows this box: someone only reading shouldn't load the editor.
+              loadOnFocus
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              aria-label="Add a comment"
+              placeholder="Add a comment…"
+              aria-invalid={isCommentTooLong(content) || undefined}
+              disabled={mutation.isPending}
+              onKeyDown={(e) => {
+                if (isSubmitShortcut(e)) {
+                  e.preventDefault()
+                  if (canSubmit) submit()
+                }
+              }}
+              className="min-h-19 max-h-54"
+            />
+          )}
         />
         <div className="flex items-center justify-end gap-3">
           <CommentCharCounter length={content.length} />

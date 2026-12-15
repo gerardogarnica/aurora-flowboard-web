@@ -21,16 +21,22 @@ paths:
 ## `RichTextEditor` / `RichTextContent`
 
 - **`RichTextContent`** renders through `renderRichText` (marked + DOMPurify) into `.rich-text`, whose typography lives in `index.css` (`@layer components`, sized in `em` to follow the container's `text-sm`).
-- **`RichTextEditor`** takes every `Textarea` prop (`register(...)` spreads straight in, ref included) plus `previewSource`, the text to preview (`useWatch`).
-  - The Write panel is `keepMounted`: the textarea's value, caret and undo history survive a trip to Preview.
-  - `onKeyDown` sits on the wrapper, so it also hears keys while a tab has focus. `className` styles the textarea; `wrapperClassName` the wrapper.
-  - The preview opens at the textarea's height, so the layout doesn't jump.
-  - It keeps its own tab; to reset it to Write (after posting), remount it with a `key`.
-- **Formatting toolbar** (`MarkdownToolbar`, in the tab row through `UnderlineTabs`' `listAside`, hidden in Preview): heading, bold, italic, strikethrough, quote, code, link, lists, task list, table, so nobody needs to know the syntax.
-  - The edits are pure functions in `shared/lib/markdown-format.ts` (`applyMarkdownFormat`, `continueList`), tested on their own. They toggle (Bold on bold text unbolds), insert a selected placeholder when nothing is selected, and keep blocks (lists, quotes, tables, code fences) separated from paragraph lines so Markdown doesn't swallow the next line into them.
-  - Edits go in through `document.execCommand('insertText')`, so Ctrl/⌘+Z undoes them and the `input` event reaches react-hook-form's `register`. Never assign `textarea.value`: it skips both. The fallback (jsdom) is `setRangeText` plus an `input` event.
-  - Shortcuts on the textarea: Ctrl/⌘+B / I / K (`isModShortcut` + `modShortcutLabel` in `platform.ts`), and Enter inside a list item starts the next one (Enter on an empty item ends the list).
-  - The toolbar is one Tab stop (roving tabindex, arrows / Home / End). Its buttons `preventDefault` on mousedown, so a click keeps the textarea's focus and selection. The Write panel has `tabIndex={-1}`, so Shift+Tab goes from the textarea straight to the toolbar.
+- **`RichTextEditor`** looks like the saved text while you type and has a formatting toolbar, so nobody needs to know Markdown. `value` / `onChange` carry Markdown: use it through `<Controller>`, never `register`.
+  - `value` is read **on mount only**. To load another text (clear it after posting), remount it with a `key`.
+  - `onKeyDown` sits on the wrapper, so Escape and Ctrl/⌘+Enter also work from the toolbar. `className` sets the text area's height.
+  - It isn't a form control: label it with `aria-label` or `aria-labelledby`, not `htmlFor`, and it has no `maxLength`. Forms show a counter and refuse to submit over the limit.
+- **Two editors behind it:**
+  - **`VisualEditor`** (Tiptap): a lazy chunk of ~165 KB gzip. Only it may import `shared/lib/visual-editor.ts` or `@tiptap/*`, and only `visual-editor-loader.ts` imports it. The loader fetches it once per page load; once it's here, every editor renders without the loading frame.
+  - **`loadOnFocus`:** for an editor that's on screen whether or not anyone writes (the comment composer, open on every work item). It starts as a plain `Textarea` and brings the editor in on focus, carrying over what was typed meanwhile and the caret. Forms that open only to write (create, Edit) don't use it.
+  - **Preload:** `ProjectBoardPage` calls `preloadVisualEditor()` when the user can write, so the chunk arrives while the board sits idle (`requestIdleCallback`, `setTimeout` on Safari). It's skipped with Save-Data or on 2G.
+  - **`MarkdownEditor`** (textarea, Write / Preview): the fallback for a text the visual editor would change on save (`toVisualMarkdown` returns null: `<kbd>`, `<details>`, sized images…), or when the chunk fails to load. The check compares both texts as `renderRichText` shows them.
+- **`visual-editor.ts`** holds the Tiptap extensions and the Markdown conversion. Its overrides each fix a case where saving changed the text; `visual-editor.test.ts` covers them, so keep it green when bumping Tiptap. In Tiptap's `extend`, a field set to `undefined` falls back to the parent's; `null` turns it off.
+  - An unedited (or fully undone) text reports its original `value`, not the rewritten Markdown, so nothing is saved.
+  - Pasted text that looks like Markdown is formatted; Ctrl/⌘+Shift+V pastes it literally.
+  - `handleKeyDown` claims Ctrl/⌘+Enter (Tiptap would break the line) and Ctrl/⌘+K (link).
+  - Moving focus back into the editor from a field that unmounts needs `editor.view.focus()` **before** the unmount. `commands.focus()` waits a frame and loses to Base UI's Dialog.
+- **`RichTextToolbar`**, shared by both, is one Tab stop (roving tabindex, arrows / Home / End). Its buttons `preventDefault` on mousedown, so a click keeps the selection.
+- **`MarkdownEditor`'s edits** are pure functions in `shared/lib/markdown-format.ts`, applied through `document.execCommand('insertText')` so Ctrl/⌘+Z undoes them. Never assign `textarea.value`.
 
 ## `DatePicker`
 

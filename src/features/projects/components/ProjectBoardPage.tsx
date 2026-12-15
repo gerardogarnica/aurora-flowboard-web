@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { FolderX, Settings } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -19,6 +19,7 @@ import { resolveSwatchColor } from '@/shared/constants/colors'
 import { WorkItemDetailModal } from '@/features/work-items/components/WorkItemDetailModal'
 import { CreateWorkItemModal } from '@/features/work-items/components/CreateWorkItemModal'
 import { MemberAvatarStack } from '@/shared/components/MemberAvatarStack'
+import { preloadVisualEditor } from '@/shared/components/visual-editor-loader'
 import { ProjectDetailsModal } from './ProjectDetailsModal'
 import { ProjectComponentsSection } from './ProjectComponentsSection'
 import { AddComponentModal } from './AddComponentModal'
@@ -269,6 +270,12 @@ export function ProjectBoardPage() {
   // The backend rejects comment writes on Completed / Archived projects.
   const canComment =
     projectAllowsWorkItems && (project?.status === 'Active' || project?.status === 'Maintenance')
+  const canWrite = canEditWorkItems || canComment
+
+  // Fetched while the board sits idle, so the first comment or description doesn't wait for it.
+  useEffect(() => {
+    if (canWrite) return preloadVisualEditor()
+  }, [canWrite])
 
   const headerAction =
     activeTab === 'board'

@@ -1,7 +1,7 @@
 /**
- * The Markdown toolbar's text edits, as pure functions over the textarea's value and selection, so
+ * The toolbar's edits in `MarkdownEditor`, as pure functions over the textarea's value and selection, so
  * people can format without knowing the syntax. Each returns the range of the original value to
- * replace, the text to put there, and the selection to leave in the new value. `RichTextEditor`
+ * replace, the text to put there, and the selection to leave in the new value. `MarkdownEditor`
  * applies the edit in a way that keeps the browser's undo history.
  */
 
@@ -11,6 +11,7 @@ export type MarkdownFormat =
   | 'italic'
   | 'strikethrough'
   | 'code'
+  | 'codeBlock'
   | 'link'
   | 'quote'
   | 'bulletList'
@@ -44,6 +45,8 @@ export function applyMarkdownFormat(format: MarkdownFormat, selection: TextSelec
       return toggleInline(selection, STRIKETHROUGH)
     case 'code':
       return selectedText(selection).includes('\n') ? toggleCodeBlock(selection) : toggleInline(selection, INLINE_CODE)
+    case 'codeBlock':
+      return toggleCodeBlock(selection)
     case 'link':
       return insertLink(selection)
     case 'table':
