@@ -132,7 +132,8 @@ export function formatChangeLogEntry(log: WorkItemChangeLog): string {
 }
 
 export const WORK_ITEM_TITLE_MAX_LENGTH = 200
-export const WORK_ITEM_DESCRIPTION_MAX_LENGTH = 4000
+// The API's WorkItem.MaxDescriptionLength (20 000 since Markdown support, FLW-32).
+export const WORK_ITEM_DESCRIPTION_MAX_LENGTH = 20000
 
 /** Estimated points are typed as text, at most this many digits (99999). */
 export const ESTIMATED_POINTS_MAX_DIGITS = 5

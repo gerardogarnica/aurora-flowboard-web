@@ -21,6 +21,7 @@ pnpm preview    # preview production build
 - **Lockfile:** `pnpm-lock.yaml` is the only one. CI and the `Dockerfile` run `pnpm install --frozen-lockfile`, so a `package.json` change ships with its lockfile in the same commit.
 - **`dependencies` vs `devDependencies`:** `dependencies` holds only what reaches the browser bundle. Build tooling (`vite`, `tailwindcss`, `@tailwindcss/vite`, `shadcn`, `tslib`) is in `devDependencies`. The Docker build still installs them, and `pnpm audit --prod` checks what actually ships.
 - **`shadcn` stays at 4.7.0:** `src/index.css` imports `shadcn/tailwind.css`, and newer versions change that stylesheet. Bump it deliberately, never as a side effect of `pnpm add`.
+  - **Accepted advisories:** its CLI pulls in zod 3 and, through `ts-morph`, minimatch 10, so `pnpm audit` reports 1 high and 2 moderate advisories in it (as of 2026-12-15). They're accepted: the CLI runs only by hand to add components, and nothing of it ships (`pnpm audit --prod` is clean). Bumping shadcn clears them (4.24 uses zod 4). Anything else `pnpm audit` reports is new and needs a look.
 - **Adding components:** `npx shadcn@4.7.0 add <component>` (needs `tslib`). On Windows it has ignored the `@/` aliases, writing into a literal `@/` folder and importing a bogus `cn` package, so check `git status` after every `add`.
 - **Path alias:** `@/` → `src/`, in both `tsconfig.app.json` and `vite.config.ts`.
 - **Tailwind v4:** configured via the `@tailwindcss/vite` plugin; there is no `tailwind.config.js`.
@@ -62,7 +63,8 @@ pnpm preview    # preview production build
 | Yes/no confirmation | `ConfirmDialog`, never a hand-rolled `Dialog showCloseButton={false}` |
 | A person's avatar | `UserAvatar` / `UnassignedAvatar` (color hashed from `userId`) |
 | Client-side tabs / routed tabs | `UnderlineTabs` + `UnderlineTabsPanel` / `RouteTabs` |
-| Click-to-edit text | `InlineEditText` |
+| Click-to-edit text | `InlineEditText` (single-line) |
+| Markdown text (descriptions, comments) | `RichTextContent` to show, `RichTextEditor` (visual editor, Markdown in and out) to write; never trim it (see `work-items.md`) |
 | Any date field | `DatePicker` (string `YYYY-MM-DD`), never `<input type="date">` |
 | Color choice | `ColorSwatchGrid` |
 | Empty, error and table states | `EmptyState`, `ErrorState` (`onRetry` = `refetch`), `DataTable` |

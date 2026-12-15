@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
@@ -11,8 +12,10 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { DatePicker } from '@/shared/components/DatePicker'
+import { RichTextEditor } from '@/shared/components/RichTextEditor'
+import type { RichTextEditorHandle } from '@/shared/components/rich-text-editor.types'
+import { hasRichTextContent, normalizeRichText } from '@/shared/lib/rich-text'
 import { startOfToday } from '@/shared/lib/date-format'
 import { getErrorMessage } from '@/shared/lib/error-message'
 import { AssigneeSelect } from './AssigneeSelect'
@@ -47,7 +50,7 @@ const DEFAULT_VALUES: CreateWorkItemFormValues = {
 function toPayload(values: CreateWorkItemFormValues, projectId: string): CreateWorkItemRequest {
   return {
     title: values.title.trim(),
-    description: values.description.trim() || null,
+    description: hasRichTextContent(values.description) ? normalizeRichText(values.description) : null,
     type: values.type,
     priority: values.priority,
     projectId,
@@ -63,6 +66,8 @@ function CreateWorkItemForm({ project, onClose }: { project: Project; onClose: (
   const { mutate, isPending, error } = useCreateWorkItem(project.projectId)
   const { data: components = [] } = useProjectComponents(project.projectId)
   const { data: milestones = [] } = useProjectMilestones(project.projectId)
+
+  const descriptionRef = useRef<RichTextEditorHandle>(null)
 
   const {
     register,
@@ -113,15 +118,26 @@ function CreateWorkItemForm({ project, onClose }: { project: Project; onClose: (
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="wi-description">Description</Label>
-        <Textarea
-          id="wi-description"
-          rows={3}
-          placeholder="Add more context…"
-          className="resize-none max-h-48"
-          aria-invalid={!!errors.description}
-          aria-describedby={errors.description ? 'wi-description-error' : undefined}
-          {...register('description')}
+        {/* Not `htmlFor`: the editor isn't a form control, so the label focuses it by hand. */}
+        <Label id="wi-description-label" onClick={() => descriptionRef.current?.focus()}>
+          Description
+        </Label>
+        <Controller
+          control={control}
+          name="description"
+          render={({ field }) => (
+            <RichTextEditor
+              ref={descriptionRef}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              aria-labelledby="wi-description-label"
+              placeholder="Add more context…"
+              aria-invalid={!!errors.description}
+              aria-describedby={errors.description ? 'wi-description-error' : undefined}
+              className="min-h-19 max-h-48"
+            />
+          )}
         />
         {errors.description && (
           <p id="wi-description-error" className="text-xs text-destructive">
