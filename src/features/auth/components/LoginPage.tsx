@@ -42,7 +42,7 @@ function AuroraBrandPanel() {
 
       {/* Logo */}
       <div className="relative z-10 flex items-center gap-3">
-        <FlowboardLogoMark className="h-14" />
+        <FlowboardLogoMark className="size-14" />
         <span className="text-3xl font-semibold tracking-tight">Flowboard</span>
       </div>
 
@@ -109,7 +109,7 @@ export function LoginPage() {
         <div className="w-full max-w-sm">
           {/* Mobile-only logo (brand panel hidden below lg) */}
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <FlowboardLogoMark className="h-14 text-foreground" />
+            <FlowboardLogoMark className="size-14" />
             <span className="text-3xl font-semibold tracking-tight text-foreground">Flowboard</span>
           </div>
 

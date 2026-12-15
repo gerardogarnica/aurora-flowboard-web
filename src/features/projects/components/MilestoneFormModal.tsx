@@ -125,16 +125,17 @@ function MilestoneForm({
         />
       </div>
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <Label>Color</Label>
+        {/* Centered, as in the project modals. */}
         <Controller
           control={control}
           name="color"
           render={({ field }) => (
-            <ColorSwatchGrid value={field.value} onChange={field.onChange} size="sm" />
+            <ColorSwatchGrid value={field.value} onChange={field.onChange} className="self-center" />
           )}
         />
-        {errors.color && <p className="text-xs text-destructive">{errors.color.message}</p>}
+        {errors.color && <p className="text-xs text-destructive self-center">{errors.color.message}</p>}
       </div>
 
       <div className="grid grid-cols-2 gap-3">

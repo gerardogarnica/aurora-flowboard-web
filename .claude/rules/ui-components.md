@@ -11,11 +11,32 @@ paths:
 ## `InlineEditText`
 
 - **Read mode:** a real `<button>` (Tab + Enter/Space), or plain text when `!canEdit`.
-- **Commit and cancel:** Enter (single-line) or Ctrl/⌘+Enter (`multiline`) and blur commit. Escape cancels and calls `stopPropagation`, so it doesn't close a surrounding Dialog.
+- **Single-line only** (titles, names). Multi-line rich text goes through `RichTextEditor`.
+- **Commit and cancel:** Enter and blur commit. Escape cancels and calls `stopPropagation`, so it doesn't close a surrounding Dialog.
 - **`onCommit`:** pass `(v) => mutation.mutateAsync(v)`. A rejected promise reopens the editor with what the user typed.
-- **`maxLength`:** a hard input limit when single-line. When multiline it never blocks typing: over the limit the counter turns red and saving is refused.
+- **`maxLength`:** a hard input limit.
 - **Focus:** returns to the button from its **ref callback**, during React's commit. A later `requestAnimationFrame` loses to Base UI's Dialog focus manager, which grabs focus in a microtask.
 - **Edit hint:** the "Edit …" hint is a `hidden` element wired through `aria-describedby`. Visible text inside a `DialogTitle` would leak into the dialog's accessible name.
+
+## `RichTextEditor` / `RichTextContent`
+
+- **`RichTextContent`** renders through `renderRichText` (marked + DOMPurify) into `.rich-text`, whose typography lives in `index.css` (`@layer components`, sized in `em` to follow the container's `text-sm`).
+- **`RichTextEditor`** looks like the saved text while you type and has a formatting toolbar, so nobody needs to know Markdown. `value` / `onChange` carry Markdown: use it through `<Controller>`, never `register`.
+  - `value` is read **on mount only**. To load another text (clear it after posting), remount it with a `key`.
+  - `onKeyDown` sits on the wrapper, so Escape and Ctrl/⌘+Enter also work from the toolbar. `className` sets the text area's height.
+  - It isn't a form control: label it with `aria-label` or `aria-labelledby`, not `htmlFor`, and it has no `maxLength`. Forms show a counter and refuse to submit over the limit.
+- **Two editors behind it:**
+  - **`VisualEditor`** (Tiptap): a lazy chunk of ~165 KB gzip. Only it may import `shared/lib/visual-editor.ts` or `@tiptap/*`, and only `visual-editor-loader.ts` imports it. The loader fetches it once per page load; once it's here, every editor renders without the loading frame.
+  - **`loadOnFocus`:** for an editor that's on screen whether or not anyone writes (the comment composer, open on every work item). It starts as a plain `Textarea` and brings the editor in on focus, carrying over what was typed meanwhile and the caret. Forms that open only to write (create, Edit) don't use it.
+  - **Preload:** `ProjectBoardPage` calls `preloadVisualEditor()` when the user can write, so the chunk arrives while the board sits idle (`requestIdleCallback`, `setTimeout` on Safari). It's skipped with Save-Data or on 2G.
+  - **`MarkdownEditor`** (textarea, Write / Preview): the fallback for a text the visual editor would change on save (`toVisualMarkdown` returns null: `<kbd>`, `<details>`, sized images…), or when the chunk fails to load. The check compares both texts as `renderRichText` shows them.
+- **`visual-editor.ts`** holds the Tiptap extensions and the Markdown conversion. Its overrides each fix a case where saving changed the text; `visual-editor.test.ts` covers them, so keep it green when bumping Tiptap. In Tiptap's `extend`, a field set to `undefined` falls back to the parent's; `null` turns it off.
+  - An unedited (or fully undone) text reports its original `value`, not the rewritten Markdown, so nothing is saved.
+  - Pasted text that looks like Markdown is formatted; Ctrl/⌘+Shift+V pastes it literally.
+  - `handleKeyDown` claims Ctrl/⌘+Enter (Tiptap would break the line) and Ctrl/⌘+K (link).
+  - Moving focus back into the editor from a field that unmounts needs `editor.view.focus()` **before** the unmount. `commands.focus()` waits a frame and loses to Base UI's Dialog.
+- **`RichTextToolbar`**, shared by both, is one Tab stop (roving tabindex, arrows / Home / End). Its buttons `preventDefault` on mousedown, so a click keeps the selection.
+- **`MarkdownEditor`'s edits** are pure functions in `shared/lib/markdown-format.ts`, applied through `document.execCommand('insertText')` so Ctrl/⌘+Z undoes them. Never assign `textarea.value`.
 
 ## `DatePicker`
 

@@ -22,14 +22,13 @@ Aurora borealis at midnight: deep near-black, cool teal (~210°), soft violet (~
 ```
 Teal glow:   oklch(0.88 0.07 210 / 0.42)  — background radial, 22% 65%
 Violet glow: oklch(0.86 0.05 272 / 0.34)  — background radial, 78% 22%
-Wave teal:   oklch(0.78 0.10 205)          — SVG logomark arc 1
-Wave violet: oklch(0.75 0.08 268)          — SVG logomark arc 2
+Wave teal:   oklch(0.78 0.10 205)          — login brand panel blob
+Wave violet: oklch(0.75 0.08 268)          — login brand panel blob
 ```
 
 ### Token System
 All structural tokens use the existing shadcn neutral palette (see `src/index.css`). Aurora values are applied only as:
 - Background atmosphere on full-page views (radial gradients)
-- The SVG logomark strokes
 
 ---
 
@@ -43,32 +42,7 @@ background: radial-gradient(ellipse at 22% 65%, oklch(0.88 0.07 210 / 0.42) 0%, 
             oklch(0.985 0 0);
 ```
 
-**SVG Logomark:** Two aurora-wave arcs on a dark (oklch(0.205 0 0)) rounded-square (rx=9). Arc 1 is teal, Arc 2 is violet at 0.65 opacity. 36×36px display size.
-
-```tsx
-function AuroraLogoMark() {
-  return (
-    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <rect width="36" height="36" rx="9" fill="oklch(0.205 0 0)" />
-      <path
-        d="M8 22 Q11 12 16 15 Q21 18 26 9"
-        stroke="oklch(0.78 0.1 205)"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <path
-        d="M8 27 Q12 19 16 21.5 Q20 24 26 16"
-        stroke="oklch(0.75 0.08 268)"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        fill="none"
-        opacity="0.65"
-      />
-    </svg>
-  )
-}
-```
+**Logomark (`FlowboardLogoMark`, `shared/components/`):** the logo's two flow arrows, white (`primary-foreground`) on a `primary` rounded tile (32-unit grid, `rx=7`). It's the favicon's drawing (`public/favicon.svg`) in theme tokens; change both together. Square, sized with `className`: `size-8` in the sidebar header, `size-14` on the login page. Always beside the "Flowboard" wordmark, so it's `aria-hidden`.
 
 ---
 
@@ -225,7 +199,7 @@ const BREADCRUMBS: Record<string, string[]> = {
 | Component | Location | Notes |
 |---|---|---|
 | LoginPage | `src/features/auth/components/LoginPage.tsx` | Full auth form with aurora backdrop + logomark |
-| AuroraLogoMark | Inside LoginPage | Inline SVG, reusable — extract if used elsewhere |
+| FlowboardLogoMark | `src/shared/components/FlowboardLogoMark.tsx` | The logomark, shared by LoginPage and the Sidebar header |
 | useLogin | `src/features/auth/hooks/useLogin.ts` | React Query mutation, stores token, navigates on success |
 | auth.service | `src/features/auth/services/auth.service.ts` | POST /auth/login via axiosInstance |
 | Sidebar | `src/app/layout/Sidebar.tsx` | See sidebar patterns below |
@@ -255,7 +229,7 @@ This works regardless of sidebar hue and avoids the blue tint that `bg-sidebar-a
 
 **Section labels:** `text-[10px] font-semibold tracking-widest text-muted-foreground uppercase` — whisper-quiet, purely structural.
 
-**Org header:** `w-8 h-8 rounded-lg bg-primary` square with custom SVG icon (not initials). Org name in `text-sm font-semibold`, subtitle in `text-xs text-muted-foreground`.
+**Org header:** `FlowboardLogoMark` at `size-8` (the favicon's tile, not initials). Org name in `text-sm font-semibold`, subtitle in `text-xs text-muted-foreground`.
 
 **User footer:** Avatar circle with user initials from `useAuthStore`, name + email truncated, notification bell with `bg-primary` count badge. Pinned with `mt-auto border-t border-sidebar-border`.
 
@@ -565,7 +539,7 @@ Pattern for a conversational list inside a detail surface. Used for the Comments
     {canManage && !isEditing && <DropdownMenu>…⋯ trigger with ml-auto…</DropdownMenu>}
   </div>
   <div className="pl-9"> {/* w-6 + gap-2 + ml-1 = 36px: starts under the name, clear of the avatar */}
-    <p className="text-sm text-foreground whitespace-pre-wrap break-words">{content}</p>
+    <RichTextContent text={content} className="text-sm" />  {/* Markdown, sanitized */}
   </div>
 </div>
 ```
@@ -574,20 +548,21 @@ Pattern for a conversational list inside a detail surface. Used for the Comments
 - **`(edited)` is a tooltip trigger**, not bare text: hovering it reveals when the comment was edited. The row needs a `TooltipProvider` above it; `CommentsTab` wraps the whole tab in one.
 - **Avatar initials come from the API** (`authorInitials`), never from the full name: the backend owns the initials rule.
 
-**Composer: aligned with the thread.** It sits above the list, since comments arrive newest-first. It is `flex gap-3`: the viewer's `UserAvatar` (`user.initials ?? 'U'`), then a column holding the `Textarea` and a right-aligned footer row. 24px avatar + `gap-3` (12px) puts the textarea at the same 36px indent as the comment text (`pl-9`), so the composer reads as the next entry in the thread, not a separate form.
-- `Textarea`: `min-h-19 max-h-54 text-sm resize-none` (about 3 to 10 lines; `field-sizing-content` grows it). Set `maxLength` to the backend limit.
+**Composer: aligned with the thread.** It sits above the list, since comments arrive newest-first. It is `flex gap-3`: the viewer's `UserAvatar` (`user.initials ?? 'U'`), then a column holding a `RichTextEditor` (one bordered box: a toolbar row of ghost `icon-xs` buttons with hairline separators between groups, active formats in `bg-primary/10 text-primary`, over the text, which always looks as it will read; the avatar lines up with the toolbar) and a right-aligned footer row. 24px avatar + `gap-3` (12px) puts the editor at the same 36px indent as the comment text (`pl-9`), so the composer reads as the next entry in the thread, not a separate form.
+- Text area (`RichTextEditor`'s `className`): `min-h-19 max-h-54` (about 3 to 10 lines, then it scrolls). The link field and the table actions open as an extra row under the toolbar, only while they apply.
+- Comment composer at rest: a one-line `Textarea` (`min-h-9`) with the same placeholder. Focus expands it into the full editor, toolbar included.
 - Footer, `flex items-center justify-end gap-3`, in this order: `CommentCharCounter` → shortcut hint (`{SUBMIT_SHORTCUT_LABEL} to send`, `text-xs text-muted-foreground/70`) → `Button size="sm"`.
 - The submit button is disabled while the trimmed text is empty. While sending, its label changes (`Loader2` + "Commenting…"), per the Loading Button pattern.
 - The whole composer is **omitted, not disabled**, when the viewer can't write. No explanatory text.
 
-**Character counter: hidden until it matters.** `CommentCharCounter` renders nothing below `COMMENT_COUNTER_THRESHOLD` (3600 of 4000), then shows `3,812 / 4,000` (`tabular-nums`, `toLocaleString('en-US')`), turning `text-destructive` at the limit. A permanent `0/4000` is noise on a field where almost nobody gets near the limit. This differs from `EditableDescription`'s always-on counter.
+**Character counter: hidden until it matters.** `CommentCharCounter` renders nothing below `COMMENT_COUNTER_THRESHOLD` (3600 of 4000), then shows `3,812 / 4,000` (`tabular-nums`, `toLocaleString('en-US')`), turning `text-destructive` with "Too long to send" over the limit. Typing is never blocked. A permanent `0/4000` is noise on a field where almost nobody gets near the limit. This differs from `EditableDescription`'s always-on counter.
 
 **Author-only actions: a `⋯` menu, ghost on purpose.** `DropdownMenu` with a `Button variant="ghost" size="icon-xs"` trigger (`ml-auto text-muted-foreground`, `aria-label="Comment actions"`), `DropdownMenuContent align="end"`. Items: **Edit** (`Pencil`) and **Delete** (`Trash2`, `variant="destructive"`).
 - This is the documented exception to "never ghost for icon-only buttons": `⋯` is a well-known overflow affordance inside the row's own header, and a filled chip on each of your own comments would be louder than the comments.
 - **Rendered only for the author**, and only when the surface is writable. Comments by others show nothing, not a disabled menu. That differs from the Permission-Gated Role Control pattern, where showing the boundary matters. Here there is nothing to explain: you simply can't edit someone else's words.
 - **Hidden while that row is in edit mode.** After a Cancel, the row focuses the trigger again via a ref (`refocusTrigger` + effect).
 
-**Inline edit: in place, one row at a time.** Edit swaps the `<p>` for the same textarea and footer as the composer: hint `{SUBMIT_SHORTCUT_LABEL} to save · Esc to cancel`, then **Cancel** (`outline`, `sm`) and **Save** (`sm`).
+**Inline edit: in place, one row at a time.** Edit swaps the text for the same editor and footer as the composer: hint `{SUBMIT_SHORTCUT_LABEL} to save · Esc to cancel`, then **Cancel** (`outline`, `sm`) and **Save** (`sm`).
 - **Save** is disabled while the trimmed text is empty or unchanged.
 - The caret goes to the **end** (not select-all like the single-line renames): editing a comment is usually a tweak.
 - **Esc must `stopPropagation()`**, otherwise it also closes the work-item `Dialog` around it.
@@ -598,7 +573,7 @@ Pattern for a conversational list inside a detail surface. Used for the Comments
 - Title: "Delete this comment?". Buttons: **Cancel** / **Delete**.
 - The dialog closes **before** the optimistic removal, so it never shows a pending state.
 
-**Keyboard shortcut.** Ctrl/⌘+Enter submits in both composer and editor; plain Enter is a newline. The label and the detector (`SUBMIT_SHORTCUT_LABEL`, `isSubmitShortcut`) live together in `src/shared/constants/platform.ts`, so what's shown and what's handled can't drift. Reuse both for any multiline field with a submit shortcut.
+**Keyboard shortcut.** Ctrl/⌘+Enter submits in both composer and editor; plain Enter starts a new paragraph or list item. Ctrl/⌘+B / I / K format the selection like the toolbar. The label and the detector (`SUBMIT_SHORTCUT_LABEL`, `isSubmitShortcut`) live together in `src/shared/constants/platform.ts`, so what's shown and what's handled can't drift. Reuse both for any multiline field with a submit shortcut.
 
 ---
 

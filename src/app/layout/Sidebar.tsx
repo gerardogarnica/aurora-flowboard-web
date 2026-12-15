@@ -159,9 +159,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
       {/* Org header */}
       <div className={cn('pt-4 pb-3', collapsed ? 'flex justify-center px-0' : 'px-3')}>
         <div className={cn('flex items-center', collapsed ? '' : 'gap-2.5')}>
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
-            <FlowboardLogoMark className="h-6 w-auto text-sidebar-foreground" />
-          </div>
+          <FlowboardLogoMark className="size-8" />
           {!collapsed && (
             <div className="min-w-0">
               <p className="text-sm font-semibold text-sidebar-foreground truncate">Flowboard</p>

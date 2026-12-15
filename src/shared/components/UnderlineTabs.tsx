@@ -16,6 +16,11 @@ interface UnderlineTabsProps<T extends string> {
   className?: string
   /** Classes for the tab bar (padding, its bottom border's extent). */
   listClassName?: string
+  /**
+   * Controls at the end of the tab bar, outside the tablist (a toolbar for the active tab). With
+   * it, the bar becomes a row holding the tablist and these; `listClassName` styles that row.
+   */
+  listAside?: ReactNode
   /** The panels: `<UnderlineTabsPanel value=…>` for each tab, anywhere inside. */
   children: ReactNode
 }
@@ -30,25 +35,37 @@ export function UnderlineTabs<T extends string>({
   tabs,
   className,
   listClassName,
+  listAside,
   children,
 }: UnderlineTabsProps<T>) {
+  const list = (
+    <Tabs.List className={cn('flex items-center gap-5', !listAside && ['border-b border-border', listClassName])}>
+      {tabs.map((tab) => (
+        <Tabs.Tab
+          key={tab.value}
+          value={tab.value}
+          className={cn(
+            UNDERLINE_TAB_BASE,
+            UNDERLINE_TAB_IDLE,
+            'data-[active]:border-primary data-[active]:text-foreground data-[active]:font-medium',
+          )}
+        >
+          {tab.label}
+        </Tabs.Tab>
+      ))}
+    </Tabs.List>
+  )
+
   return (
     <Tabs.Root value={value} onValueChange={(next) => onValueChange(next as T)} className={className}>
-      <Tabs.List className={cn('flex items-center gap-5 border-b border-border', listClassName)}>
-        {tabs.map((tab) => (
-          <Tabs.Tab
-            key={tab.value}
-            value={tab.value}
-            className={cn(
-              UNDERLINE_TAB_BASE,
-              UNDERLINE_TAB_IDLE,
-              'data-[active]:border-primary data-[active]:text-foreground data-[active]:font-medium',
-            )}
-          >
-            {tab.label}
-          </Tabs.Tab>
-        ))}
-      </Tabs.List>
+      {listAside ? (
+        <div className={cn('flex items-end justify-between gap-3 border-b border-border', listClassName)}>
+          {list}
+          {listAside}
+        </div>
+      ) : (
+        list
+      )}
       {children}
     </Tabs.Root>
   )
