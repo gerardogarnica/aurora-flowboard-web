@@ -6,6 +6,23 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils'
 import { formatDate, parseDateOnly, toDateOnly } from '@/shared/lib/date-format'
 
+const YEARS_BACK = 5
+const YEARS_AHEAD = 10
+
+/**
+ * First and last month the calendar can reach. Left unset, react-day-picker's dropdown caption
+ * goes from 100 years ago to December of the current year. The value and `minDate` widen the
+ * range when they fall outside it, so an old or far-off date stays reachable.
+ */
+function getMonthRange(...dates: (Date | undefined)[]): { startMonth: Date; endMonth: Date } {
+  const currentYear = new Date().getFullYear()
+  const years = dates.flatMap((date) => (date ? [date.getFullYear()] : []))
+  return {
+    startMonth: new Date(Math.min(currentYear - YEARS_BACK, ...years), 0),
+    endMonth: new Date(Math.max(currentYear, ...years) + YEARS_AHEAD, 11),
+  }
+}
+
 /**
  * Popover + Calendar date picker for date-only fields. Controlled and string-based: `value`
  * and `onChange` carry `YYYY-MM-DD` (or `''` when empty), the same shape the API and the
@@ -81,6 +98,7 @@ export function DatePicker({
           captionLayout="dropdown"
           selected={selected}
           defaultMonth={selected ?? minDate}
+          {...getMonthRange(selected, minDate)}
           disabled={minDate ? { before: minDate } : undefined}
           onSelect={(date) => commit(toDateOnly(date))}
         />
