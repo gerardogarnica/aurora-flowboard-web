@@ -42,6 +42,7 @@ paths:
 
 - **Value:** controlled and string-based. `value` / `onChange` carry `YYYY-MM-DD` (`''` when empty), the API's shape, so callers never touch `Date`.
 - **`minDate`:** disables earlier days (`startOfToday()` for fields that can't be in the past).
+- **Range:** from 5 years back to 10 years ahead, widened when the value or `minDate` falls outside. `startMonth` / `endMonth` are always set: without them, react-day-picker's dropdown caption goes from 100 years ago to December of the current year.
 - **Clearing:** `clearable` (default `true`) adds a Clear button. The calendar is `required`, so re-clicking the selected day doesn't clear it.
 - **`id`:** lands on the trigger, so `<Label htmlFor>` works.
 - **Conversions:** `parseDateOnly`, `toDateOnly` (never `toISOString()`, which shifts to UTC) and `startOfToday()` in `shared/lib/date-format.ts`. `formatDate` splits date-only strings by hand, because `new Date('2026-08-31')` is UTC midnight and shows the previous day in negative-offset timezones.
